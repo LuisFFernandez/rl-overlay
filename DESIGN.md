@@ -281,7 +281,7 @@ A cardstock-and-ink palette with two team inks, one red rule, one flat spot gold
 - **Headline** (400, 34px, 1, 0.02em): the wrapper headline and the team sticker. The VS disc uses the same face at 44px.
 - **Title, name** (400, 32px, 1, 0.01em, uppercase): the player's name in the team band, fitted down to 18px so it never wraps or truncates. The back's name fits from 28px to 17px and the mini's from 25px to 16px.
 - **Label, tab** (400, 20px, 1): TÚ tab and stack tag. The mini flag uses 16px.
-- **Slab line** (700, 18px, 1.1, 0.03em, uppercase): the best-title line on a card front, fitted down to 13px.
+- **Slab line** (700, 18px, 1.1, 0.03em, uppercase): the best-title line on a card front, fitted down to 13px. A title that carries the game's own colors (season rewards) prints as its in-game nameplate: an ink strip with the game's text color and glow. That glow is game data, like the rank emblem, and the only light on the cards. A title that still does not fit at 13px falls back to its compact form (rank words as D3, GC3).
 - **Slab spaced** (700, 22px, 1, 0.12em): the wrapper's subline (mode · playlist).
 - **Typewriter row** (700, 20px, 1, tabular): stat rows on the card back; card numbers (#01) at 18px; the sticker's MMR difference at 26px in the team's deep ink.
 - **Typewriter label** (700, 14px, 1, 0.08-0.14em, uppercase): field labels (MMR, PARTIDAS), platform chips, card footers, the crown tab text at 15px, and table heads at 15px with 0.14em.
@@ -398,7 +398,7 @@ Card handling only. All easing comes from two curves: **settle** (`cubic-bezier(
 
 ### Don't:
 - **Don't** show a number that the ranks API has not confirmed: no estimates, no placeholders that look like values, no counting up from zero.
-- **Don't** use glows, neon, glass or blur panels. These overlays are printed paper, not light.
+- **Don't** use glows, neon, glass or blur panels. These overlays are printed paper, not light. (The one exception is a title's own in-game color and glow, which is the game's data.)
 - **Don't** shade the spot gold into foil or metal, and don't put the rank-family colors anywhere but a disc ring.
 - **Don't** use rule red for losses, errors or warnings; it is the printer's ink.
 - **Don't** put a hard offset shadow under paper; shadows are soft, black and downward.

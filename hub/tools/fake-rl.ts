@@ -93,10 +93,12 @@ const emit = (Event: string, Data: unknown) => {
   const raw = JSON.stringify({ Event, Data: JSON.stringify(Data) });
   for (const c of clients) { c.write(raw.slice(0, 40)); c.write(raw.slice(40)); }
 };
-const goals: Record<string, number> = {};
+/* scoreboard counters per player name; the game sends StatfeedEvent only for some of them */
+const sb: Record<string, Record<string, number>> = {};
+const bump = (name: string, ...keys: string[]) => { for (const k of keys) (sb[name] ??= {})[k] = (sb[name]?.[k] ?? 0) + 1; };
 const update = (extra: Record<string, unknown> = {}) => emit("UpdateState", {
   MatchGuid: "FAKE-1",
-  Players: players.map((p) => ({ ...p, Goals: goals[p.Name] ?? 0, Score: 0, Saves: 0 })),
+  Players: players.map((p) => ({ ...p, Score: 0, Goals: 0, Shots: 0, Assists: 0, Saves: 0, Demos: 0, ...sb[p.Name] })),
   Game: { PlaylistId: 13, TimeSeconds: 300, bReplay: false, bHasWinner: false, Winner: "", Arena: "Stadium_P", Teams: [], ...extra },
 });
 
@@ -113,12 +115,18 @@ async function play() {
   console.log("> kickoff");
   emit("RoundStarted", { MatchGuid: "FAKE-1" });
   await sleep(4000);
-  goals.Pardo = 1;
+  bump("Pardo", "Goals", "Shots");
   console.log("> Pardo scores");
   emit("GoalScored", { MatchGuid: "FAKE-1", GoalSpeed: 98.4, Scorer: { Name: "Pardo", Shortcut: 1, TeamNum: 0 } });
   emit("StatfeedEvent", { MatchGuid: "FAKE-1", EventName: "Goal", Type: "Goal", MainTarget: { Name: "Pardo", Shortcut: 1, TeamNum: 0 } });
   await sleep(3000);
+  bump("vxity", "Saves");
   emit("StatfeedEvent", { MatchGuid: "FAKE-1", EventName: "EpicSave", Type: "Epic Save", MainTarget: { Name: "vxity", Shortcut: 4, TeamNum: 1 } });
+  await sleep(2000);
+  // no StatfeedEvent for these: the hub reads them off the scoreboard
+  console.log("> ashes demos Nyde, mixel shoots (scoreboard only)");
+  bump("ashes", "Demos");
+  bump("mixel", "Shots");
   await sleep(3000);
   console.log("> match ends, blue wins");
   emit("MatchEnded", { MatchGuid: "FAKE-1", WinnerTeamNum: 0 });

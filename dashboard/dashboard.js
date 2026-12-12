@@ -40,6 +40,7 @@
       ["Ranks API", s.ranks],
       ["OBS", s.obs],
       ["Music agent", s.nowPlaying],
+      ["Keys agent", s.keys],
       ["Twitch chat", s.chat],
     ];
     $("#status").innerHTML = items.map(([label, v]) => {
@@ -80,7 +81,7 @@
           ${emblem(d.tier, d.rank)}
           <div class="who">
             <p class="name">${esc(p.name)}${p.id === l.me ? '<span class="you">YOU</span>' : ""}${d.smurf ? '<span class="flag">SMURF?</span>' : ""}${d.mmr != null && d.mmr === best ? CROWN : ""}</p>
-            <p class="sub">${p.bot ? "Bot" : pending ? "Looking up…" : `${esc(d.rank ?? "")} ${esc(d.division ?? "")}${d.title ? ` · ${esc(d.title)}` : ""}`}</p>
+            <p class="sub">${p.bot ? "Bot" : pending ? "Looking up…" : `${esc(d.rank ?? "")} ${esc(d.division ?? "")}${d.rankPlaylist ? ` (${esc(d.rankPlaylist.toLowerCase())})` : ""}${d.title ? ` · <span class="ptitle"${d.titleColor ? ` style="color:${esc(d.titleColor)}${d.titleGlow ? `;text-shadow:0 0 6px ${esc(d.titleGlow)}` : ""}"` : ""}>${esc(d.title)}</span>` : ""}`}</p>
           </div>
           <p class="num">${d.mmr ?? "—"}<small>${d.matches != null ? `${d.matches} games` : ""}</small></p>
         </li>`);
@@ -128,7 +129,7 @@
     $("#goal-meter i").style.width = `${pct}%`;
     $("#goal-meter").setAttribute("aria-valuenow", String(pct));
     const unit = { matches: "matches", wins: "wins", goals: "goals" }[g.metric];
-    $("#goal-text").innerHTML = `${g.value}/${g.target}<span>${unit}${g.done ? " · reached" : ""}</span>`;
+    $("#goal-text").innerHTML = `${g.value}/${g.target}<span>${unit}${g.mode ? ` in ${g.mode.toLowerCase()}` : ""}${g.done ? " · reached" : ""}</span>`;
     $("#goal-left").textContent = g.daysLeft == null ? "No due date" : g.daysLeft < 0 ? "Past due" : g.daysLeft === 0 ? "Due today" : `${g.daysLeft} day${g.daysLeft === 1 ? "" : "s"} left`;
     fillForm($("#goal-form"), { goal: g }, "goal.");
   }
@@ -186,6 +187,35 @@
   $("#goal-form").addEventListener("change", onChange("goal."));
   for (const f of [$("#settings-form"), $("#goal-form")]) f.addEventListener("submit", (e) => e.preventDefault());
 
+  /* ---------------------------------------------------------------- keys overlay */
+  const { ACTIONS, KEYS } = window.KEYMAP;
+  const keyOptions = `<option value="">—</option>` + Object.entries(KEYS).map(([code, k]) => `<option value="${code}">${esc(k.en)}</option>`).join("");
+  $("#bind-list").innerHTML = ACTIONS.map((a) => `<div class="bind"><span>${esc(a.en)}</span>
+    <select data-bind="${a.id}" data-slot="0" aria-label="${esc(a.en)}, main">${keyOptions}</select>
+    <select data-bind="${a.id}" data-slot="1" aria-label="${esc(a.en)}, alternate">${keyOptions}</select></div>`).join("");
+  function renderKeys() {
+    const k = state.settings?.keys;
+    if (!k) return;
+    $("#keys-expand").setAttribute("aria-pressed", String(Boolean(k.expanded)));
+    $("#keys-show").setAttribute("aria-pressed", String(Boolean(k.show)));
+    for (const sel of document.querySelectorAll("[data-bind]")) {
+      if (sel === document.activeElement) continue;
+      sel.value = k.binds?.[sel.dataset.bind]?.[Number(sel.dataset.slot)] ?? "";
+    }
+    const online = state.status?.keys;
+    const el = $("#keys-agent");
+    el.textContent = online ? "agent on" : "agent off";
+    el.classList.toggle("ok", Boolean(online));
+  }
+  $("#bind-list").addEventListener("change", (e) => {
+    const id = e.target.dataset.bind;
+    if (!id) return;
+    const [a, b] = [0, 1].map((i) => document.querySelector(`[data-bind="${id}"][data-slot="${i}"]`).value);
+    save({ keys: { binds: { [id]: [a, b].filter(Boolean) } } });
+  });
+  $("#keys-expand").addEventListener("click", () => save({ keys: { expanded: !state.settings?.keys?.expanded } }).then(renderKeys));
+  $("#keys-show").addEventListener("click", () => save({ keys: { show: !state.settings?.keys?.show } }).then(renderKeys));
+
   function showError(e) {
     $("#saved").textContent = `Not saved: ${e.message}`;
   }
@@ -242,11 +272,12 @@
   const renderAll = () => {
     renderStatus(); renderScene(); renderLobby(); renderSession(); renderGoal(); renderRankMoment(); renderNow();
     if (state.settings) fillForm($("#settings-form"), state.settings);
+    renderKeys();
   };
 
   const on = {
     snapshot: (d) => { Object.assign(state, d); renderAll(); loadObsScenes(); },
-    status: (d) => { state.status = d; renderStatus(); renderNow(); },
+    status: (d) => { state.status = d; renderStatus(); renderNow(); renderKeys(); },
     scene: (d) => { state.scene = d.scene; state.sceneManual = d.manual ? d.scene : null; renderScene(); },
     "lobby.start": (d) => { state.lobby = { ...d, phase: "intro", strength: null, players: d.players.map((p) => ({ ...p, data: {} })) }; renderLobby(); },
     "lobby.restore": (d) => { state.lobby = d; renderLobby(); },
@@ -256,7 +287,7 @@
     "lobby.reset": () => { state.lobby = null; renderLobby(); },
     session: (d) => { state.session = d; renderSession(); },
     goal: (d) => { state.goal = d; renderGoal(); },
-    settings: (d) => { state.settings = d; fillForm($("#settings-form"), d); },
+    settings: (d) => { state.settings = d; fillForm($("#settings-form"), d); renderKeys(); },
     rankchange: (d) => { state.rankchange = d; renderRankMoment(); },
     nowplaying: (d) => { state.nowplaying = d; renderNow(); },
   };

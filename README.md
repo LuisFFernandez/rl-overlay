@@ -34,6 +34,7 @@ Browser sources, all 1920×1080 with a transparent background:
 | Lobby intro, edge stacks, statfeed stickers | `http://<linux-box>:8787/overlay/lobby.html` | Match |
 | Goal strip, now playing, rank-change card | `http://<linux-box>:8787/overlay/hud.html` | Menu, Match |
 | Chat sheet, song card, goal, rank-change card | `http://<linux-box>:8787/overlay/training.html` | Training |
+| Keyboard and mouse (corner card, expands from the tablet) | `http://<linux-box>:8787/overlay/keys.html` | Match, Training |
 
 In the training scene, put the game capture under `training.html` in the free area at
 x 40–1440, y 236–1026 (scale it to about 1400×790, then add your 3D skew).
@@ -54,6 +55,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File agent\nowplaying.ps1 -Hub ht
 ```
 
 Must be Windows PowerShell 5.1 (`powershell`, not `pwsh`). Add `-Token <HUB_TOKEN>` if you set one.
+
+## 5b. Keys agent (gaming PC)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\keys.ps1 -Hub http://<linux-box>:8787
+```
+
+Lights up held keys and mouse buttons on `keys.html`. It reports only while Rocket League is the focused
+window, never reads mouse movement, and the hub passes on only keys bound to a game action. Bindings,
+"Show what keys do" (the big view) and "On stream" are on the tablet. `-NoWheel` skips the mouse hook
+that catches wheel ticks; `-DryRun -AnyWindow` prints held keys to test it.
 
 ## 6. Streamer.bot commands
 

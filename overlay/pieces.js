@@ -27,7 +27,8 @@
       if (!g || !g.target) { goalEl.hidden = true; return; }
       const first = goalEl.hidden;
       goalEl.hidden = false;
-      const unit = UNIT[g.metric] ?? "";
+      // a goal for one playlist says which: "PARTIDAS 2V2"
+      const unit = [UNIT[g.metric] ?? "", g.mode ?? ""].filter(Boolean).join(" ");
       const label = (g.label || "").trim().toUpperCase();
       const days = g.done ? "¡CUMPLIDA!"
         : g.daysLeft == null ? ""

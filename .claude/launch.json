@@ -6,6 +6,27 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8137", "--bind", "127.0.0.1", "--directory", "overlay"],
       "port": 8137
+    },
+    {
+      "name": "fake-rl",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["hub/tools/fake-rl.ts"],
+      "env": { "FAKE_LEAD_MS": "12000" },
+      "port": 8790
+    },
+    {
+      "name": "hub-fake",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["hub/src/main.ts"],
+      "env": {
+        "PORT": "8787",
+        "RL_STATS_HOST": "127.0.0.1",
+        "RANKS_API_URL": "http://127.0.0.1:8790",
+        "RANKS_API_KEY": "test",
+        "RL_ME_ID": "Steam|76561198000000001|0",
+        "DATA_DIR": "C:/Users/luis_/AppData/Local/Temp/claude/s/166700538485/scratchpad/hubdata"
+      },
+      "port": 8787
     }
   ]
 }

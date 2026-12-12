@@ -1,0 +1,120 @@
+/* Keys overlay: a printed keyboard-and-mouse card. Small in the bottom-left corner during play; from the
+   tablet it scales up to the bottom centre and every bound key prints what it does. A held key is pressed
+   into the card and inked in blue. Geometry is drawn at the big size; the corner view is the same card scaled. */
+
+.board {
+  --u: 84px;              /* one key */
+  --gap: 8px;
+  --small: .36;           /* corner scale */
+  --big: 1.12;            /* expanded scale */
+  position: absolute; left: 24px; bottom: 24px;
+  transform-origin: 0 100%;
+  transform: scale(var(--small));
+  transition: transform 620ms var(--ease-out), opacity 300ms ease-out;
+  border: 10px solid var(--blue); border-radius: 12px; overflow: hidden;
+  background: var(--grain), var(--gum);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, .35), 0 22px 44px rgba(0, 0, 0, .45);
+}
+.board.expanded { transform: translate(var(--to-x, 0), var(--to-y, 0)) scale(var(--big)); }
+.board.off { opacity: 0; }
+
+.board-head {
+  display: flex; align-items: baseline; gap: 16px; padding: 10px 16px 9px;
+  background: var(--ink); color: var(--stock); white-space: nowrap;
+}
+.board-head b { font: 400 28px/1 var(--display); letter-spacing: .01em; }
+.board-head span { font: 700 16px/1 var(--type); letter-spacing: .14em; }
+
+.board-body { display: flex; align-items: flex-start; gap: 22px; padding: 16px 18px 18px; }
+
+/* ---------------------------------------------------------------- keyboard */
+.kb { display: flex; flex-direction: column; gap: var(--gap); }
+.kb-row { display: flex; gap: var(--gap); }
+.kb-row.extra { margin-top: 6px; padding-top: 12px; border-top: 1px solid rgba(23, 21, 15, .45); }
+
+.key {
+  --w: 1;
+  position: relative; flex: none;
+  width: calc(var(--w) * var(--u) + (var(--w) - 1) * var(--gap)); height: var(--u);
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 6px 6px 11px; border: 3px solid var(--ink); border-radius: 8px;
+  background: var(--stock); color: var(--ink);
+  /* the cap's lower lip, printed inside the keyline */
+  box-shadow: inset 0 -6px 0 var(--stock-shade);
+  transition: transform 60ms ease-out, box-shadow 60ms ease-out, background-color 60ms ease-out;
+}
+.key .cap { font: 400 26px/1 var(--display); letter-spacing: .01em; white-space: nowrap; }
+.key.wide .cap { font: 700 15px/1 var(--type); letter-spacing: .1em; margin-top: 3px; }
+.key .act {
+  font: 700 12px/1.05 var(--slab); letter-spacing: .01em; text-transform: uppercase;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  opacity: 0; transition: opacity 200ms ease-out;
+}
+/* unbound keys stay in place as plain gum, so the hand position still reads */
+.key:not(.bound) { background: var(--gum); color: rgba(23, 21, 15, .55); border-color: rgba(23, 21, 15, .45); box-shadow: inset 0 -6px 0 rgba(23, 21, 15, .12); }
+
+/* held: pressed into the card, inked blue */
+.key.down {
+  background: var(--blue); color: var(--stock); border-color: var(--ink);
+  transform: translateY(3px); box-shadow: inset 0 -2px 0 var(--blue-deep);
+}
+.mb.down, .side.down { background: var(--blue); }
+.wheel.down { background: var(--blue); }
+
+.board.expanded .act { opacity: 1; transition-delay: 380ms; }
+
+/* ---------------------------------------------------------------- mouse */
+.mouse-col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.mouse {
+  position: relative; width: 150px; height: 232px; margin-left: 10px;
+  border: 3px solid var(--ink); border-radius: 75px 75px 66px 66px;
+  background: var(--stock); box-shadow: inset 0 -8px 0 var(--stock-shade);
+}
+.mb {
+  position: absolute; top: 0; width: 50%; height: 104px; border-bottom: 3px solid var(--ink);
+  background: var(--stock); transition: background-color 60ms ease-out;
+}
+.mb.left { left: 0; border-radius: 72px 0 0 0; border-right: 1.5px solid var(--ink); }
+.mb.right { right: 0; border-radius: 0 72px 0 0; border-left: 1.5px solid var(--ink); }
+.mb:not(.bound) { background: var(--gum); }
+.wheel {
+  position: absolute; left: 50%; top: 22px; translate: -50% 0; z-index: 1;
+  width: 28px; height: 64px; border: 3px solid var(--ink); border-radius: 14px; background: var(--ink);
+}
+/* a wheel tick: the chevron above or below the wheel flashes */
+.tick {
+  position: absolute; left: 50%; translate: -50% 0; width: 0; height: 0;
+  border-left: 11px solid transparent; border-right: 11px solid transparent; opacity: .28;
+  transition: opacity 60ms ease-out;
+}
+.tick.t-up { top: -20px; border-bottom: 13px solid var(--ink); }
+.tick.t-dn { bottom: -20px; border-top: 13px solid var(--ink); }
+.tick.bound { opacity: .55; }
+.tick.down { opacity: 1; }
+.tick.t-up.down { border-bottom-color: var(--blue); }
+.tick.t-dn.down { border-top-color: var(--blue); }
+.side {
+  position: absolute; left: -13px; width: 12px; height: 34px; border: 3px solid var(--ink); border-right: 0;
+  border-radius: 6px 0 0 6px; background: var(--gum);
+}
+.side.s4 { top: 128px; }
+.side.s5 { top: 84px; }
+.side.bound { background: var(--stock); }
+
+/* expanded: what each bound mouse input does */
+.mouse-legend {
+  list-style: none; display: none; flex-direction: column; gap: 6px; width: 220px;
+}
+/* the list only exists in the big view, so the corner card stays tight around the mouse */
+.board.expanded .mouse-legend { display: flex; animation: legend-in 200ms 380ms ease-out backwards; }
+@keyframes legend-in { from { opacity: 0; } }
+.mouse-legend li {
+  display: flex; justify-content: space-between; gap: 10px; padding: 5px 0 4px; border-bottom: 1px solid rgba(23, 21, 15, .45);
+  font: 700 16px/1.1 var(--slab); text-transform: uppercase; letter-spacing: .02em;
+}
+.mouse-legend li b { font: 700 14px/1.1 var(--type); letter-spacing: .06em; white-space: nowrap; }
+.mouse-legend li.down { color: var(--blue); }
+
+@media (prefers-reduced-motion: reduce) {
+  .board, .key, .act, .mouse-legend { transition: none !important; }
+}

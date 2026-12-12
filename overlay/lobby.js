@@ -97,13 +97,21 @@
 
   function fillFront(entry) {
     const { card, data } = entry;
+    // the best rank across playlists; the chip names the playlist it is from
     $(".rk", card).textContent = data.rank ?? "—";
-    $(".div", card).textContent = data.division ?? "";
+    $(".div", card).textContent = data.rankPlaylist || data.division || "";
+    $(".disc", card).classList.toggle("has-playlist", Boolean(data.rankPlaylist));
     setEmblem($(".disc", card), data);
-    $(".disc", card).setAttribute("aria-label", [data.rank, data.division].filter(Boolean).join(" "));
+    $(".disc", card).setAttribute("aria-label", [data.rank, data.division, data.rankPlaylist].filter(Boolean).join(" "));
     $(".mmr dd", card).textContent = data.mmr ?? "—";
     $(".gp dd", card).textContent = data.matches ?? "—";
-    $(".title", card).textContent = data.title ?? "";
+    // the title prints as the game's own nameplate: its text color and glow on an ink strip
+    const title = $(".title", card);
+    title.textContent = data.title ?? "";
+    const styled = Boolean(data.title && (data.titleColor || data.titleGlow));
+    title.classList.toggle("styled", styled);
+    title.style.setProperty("--title-color", styled ? data.titleColor || "#FFFFFF" : "");
+    title.style.setProperty("--title-glow", styled && data.titleGlow ? data.titleGlow : "transparent");
     $(".ribbon", card).hidden = !data.smurf;
     $(".back-wait", card).hidden = true;
     if (data.avatarUrl) {
@@ -120,7 +128,12 @@
     const r = data.ranks ?? {};
     [r.duel, r.doubles, r.standard, data.matches].forEach((v, i) => (rows[i].textContent = v ?? "—"));
     fitText($(".name", card), 32, 18, "--name-size");
-    fitText($(".title", card), 18, 13, "--title-size");
+    fitText(title, 18, 13, "--title-size");
+    // still too long at the smallest size: the compact form ("S24 D3 TOURNAMENT WINNER")
+    if (title.scrollWidth > title.clientWidth && data.titleShort && data.titleShort !== data.title) {
+      title.textContent = data.titleShort;
+      fitText(title, 18, 13, "--title-size");
+    }
     if (entry.mini) fillMini(entry);
   }
 
@@ -324,8 +337,10 @@
     stage.style.removeProperty("--flip-ms");
   }
 
-  /* Statfeed: a sticker slapped beside the player's mini-card for the streamer and his teammates.
-     Only events with a Spanish name show; anything unmapped stays off screen rather than in English. */
+  /* Statfeed: a sticker slapped beside the player's mini-card. The hub decides whose events arrive
+     (everyone, the team, or the streamer, from the dashboard) and fills in the ones the game only
+     reports for the local player from the scoreboard. Only events with a Spanish name show;
+     anything unmapped stays off screen rather than in English. */
   const FEED = {
     Goal: "¡GOL!", AerialGoal: "GOL AÉREO", BicycleGoal: "¡CHILENA!", BackwardsGoal: "GOL DE ESPALDAS",
     LongGoal: "GOL LEJANO", TurtleGoal: "GOL TORTUGA", PoolShot: "CARAMBOLA", OvertimeGoal: "GOL DE ORO",
@@ -335,10 +350,10 @@
   };
   const feedTimers = new WeakMap();
   function statfeed(f, keep = false) {
-    if (!collected || !lobby || !(f.ally || f.mine)) return;
+    if (!collected || !lobby) return;
     const label = FEED[f.name];
     if (!label) return;
-    const entry = [...lobby.players.values()].find((e) => e.p.name === f.player);
+    const entry = (f.id && lobby.players.get(f.id)) || [...lobby.players.values()].find((e) => e.p.name === f.player);
     if (!entry?.mini?.isConnected) return;
     const mini = entry.mini, stack = stacks[entry.p.team], left = entry.p.team === 0;
     let tag = feedTimers.get(mini)?.tag;

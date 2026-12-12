@@ -140,11 +140,15 @@ export class Session {
 
   goal() {
     const g = getSettings().goal;
-    const rows = matchesSince(g.start).filter((r) => !g.due || r.at.slice(0, 10) <= g.due);
+    const pid = g.playlist === "all" ? null : Number(g.playlist);
+    const rows = matchesSince(g.start)
+      .filter((r) => !g.due || r.at.slice(0, 10) <= g.due)
+      .filter((r) => pid == null || (CASUAL_TO_RANKED[r.playlistId] ?? r.playlistId) === pid);
     const value = g.metric === "wins" ? rows.filter((r) => r.win === true).length
       : g.metric === "goals" ? rows.reduce((sum, r) => sum + r.goals, 0)
       : rows.length;
     const daysLeft = g.due ? Math.ceil((Date.parse(`${g.due}T23:59:59`) - Date.now()) / 86_400_000) : null;
-    return { ...g, value, daysLeft, done: value >= g.target };
+    const mode = pid == null ? null : ({ 10: "1V1", 11: "2V2", 13: "3V3" } as Record<number, string>)[pid] ?? null;
+    return { ...g, mode, value, daysLeft, done: value >= g.target };
   }
 }

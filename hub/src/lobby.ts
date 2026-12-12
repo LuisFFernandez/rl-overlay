@@ -1,19 +1,23 @@
-/* Turns a Stats API roster into the lobby overlay's cards: ranks for the match's playlist, best title,
+/* Turns a Stats API roster into the lobby overlay's cards: the player's best rank across every ranked
+   playlist, MMR and matches for the match's playlist, best title,
    Steam avatar, smurf flag, and the team-strength tag. Each player is pushed as soon as their data lands,
    so the cards flip one by one. Keeps the whole lobby as state, for reconnecting overlays and chat commands. */
 import type { Bus } from "./bus.ts";
 import type { Match, Player } from "./game.ts";
 import { log } from "./log.ts";
 import {
-  bestTitle, divisionShort, logRanksFailure, PLAYLIST_BY_SIZE, PLAYLIST_NAME, rankFor, rankShort, tierFamily,
+  bestRank, bestTitle, divisionShort, logRanksFailure, PLAYLIST_BY_SIZE, PLAYLIST_NAME, RANKED_SHORT, rankFor, rankShort, tierFamily,
   type MmrEntry, type RanksApi,
 } from "./ranks.ts";
 import { steamAvatars } from "./steam.ts";
 import type { Settings } from "./store.ts";
 
 export interface CardData {
-  rank?: string; division?: string; tier?: number; tierFamily?: string; mmr?: number | null; matches?: number | null;
-  title?: string | null; titleCount?: number; avatarUrl?: string; smurf?: boolean;
+  /** best rank across all ranked playlists, and which playlist it is from ("2V2") */
+  rank?: string; division?: string; tier?: number; tierFamily?: string; rankPlaylist?: string; rankPlaylistId?: number;
+  /** the match's own playlist: MMR and matches (team strength, the crown), its tier (smurf check) */
+  mmr?: number | null; matches?: number | null; playlistTier?: number;
+  title?: string | null; titleShort?: string | null; titleColor?: string | null; titleGlow?: string | null; titleCount?: number; avatarUrl?: string; smurf?: boolean;
   ranks?: { duel: number | null; doubles: number | null; standard: number | null };
 }
 export interface LobbyPlayer { id: string; name: string; team: number; bot: boolean; data: CardData }
@@ -104,12 +108,16 @@ export class Lobby {
       const entry = entries.get(p.id);
       if (p.id === state.me && entry) this.myEntry = entry;
       const r = rankFor(entry, state.playlistId);
+      const best = bestRank(entry, state.playlistId) ?? r;
       const pick = (pid: number) => rankFor(entry, pid)?.mmr ?? null;
       this.update(p.id, {
-        rank: r ? rankShort(r.tier) : "—",
-        division: r ? divisionShort(r.division) : "",
-        tier: r?.tier,
-        tierFamily: r ? tierFamily(r.tier) : undefined,
+        rank: best ? rankShort(best.tier) : "—",
+        division: best ? divisionShort(best.division) : "",
+        tier: best?.tier,
+        tierFamily: best ? tierFamily(best.tier) : undefined,
+        rankPlaylist: best ? RANKED_SHORT[best.playlistId] ?? "" : undefined,
+        rankPlaylistId: best?.playlistId,
+        playlistTier: r?.tier,
         mmr: r?.mmr ?? null,
         matches: r?.matchesPlayed ?? null,
         avatarUrl: avatars.get(p.id),
@@ -122,7 +130,8 @@ export class Lobby {
       try {
         const t = await this.api.titles(p.id);
         if (this.state !== state) return;
-        this.update(p.id, { title: bestTitle(t.titles), titleCount: t.count });
+        const title = bestTitle(t.titles);
+        this.update(p.id, { title: title?.text ?? null, titleShort: title?.short ?? null, titleColor: title?.color ?? null, titleGlow: title?.glow ?? null, titleCount: t.count });
       } catch (e) {
         logRanksFailure("titles", e);
         if (this.state === state) this.update(p.id, { title: null });
@@ -140,8 +149,10 @@ export class Lobby {
 
   isSmurf(d: CardData) {
     const s = this.settings().smurf;
-    if (!s.enabled || d.tier == null || d.matches == null) return false;
-    if (d.tier < s.minTier || d.matches > s.maxMatches) return false;
+    // judged on the match's own playlist: a high rank there with few games played in it
+    const tier = d.playlistTier ?? d.tier;
+    if (!s.enabled || tier == null || d.matches == null) return false;
+    if (tier < s.minTier || d.matches > s.maxMatches) return false;
     if (s.maxTitles > 0 && d.titleCount != null && d.titleCount > s.maxTitles) return false;
     return true;
   }

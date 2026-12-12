@@ -33,6 +33,12 @@
         <button type="button" class="btn ghost" data-action="lobby.hide">Hide</button>
       </div>
 
+      <h3>Keyboard overlay <span class="hint inline" id="keys-agent"></span></h3>
+      <div class="row-actions">
+        <button type="button" class="btn toggle" id="keys-expand" aria-pressed="false">Show what keys do</button>
+        <button type="button" class="btn ghost toggle" id="keys-show" aria-pressed="true">On stream</button>
+      </div>
+
       <h3>Rank moment</h3>
       <div class="rank-moment" id="rank-moment"></div>
 
@@ -63,6 +69,7 @@
       <form class="fields" id="goal-form">
         <label class="wide">What it is for <input name="label" maxlength="40" placeholder="para el torneo"></label>
         <label>Count <select name="metric"><option value="matches">Matches played</option><option value="wins">Wins</option><option value="goals">My goals</option></select></label>
+        <label>Playlist <select name="playlist"><option value="all">All playlists</option><option value="10">1v1</option><option value="11">2v2</option><option value="13">3v3</option></select></label>
         <label>Target <input name="target" type="number" min="1" max="10000" inputmode="numeric"></label>
         <label>From <input name="start" type="date"></label>
         <label>Due <input name="due" type="date"></label>
@@ -82,6 +89,7 @@
         <fieldset>
           <legend>Team strength</legend>
           <label>Even when within <input name="evenWithin" type="number" min="0" max="500" inputmode="numeric"><small>MMR, team average</small></label>
+          <label>Statfeed stickers for <select name="statfeed"><option value="all">Every player</option><option value="team">My team</option><option value="me">Only me</option></select></label>
           <label>Intro stays at least <input name="lobbyMinShowSec" type="number" min="3" max="60" inputmode="numeric"><small>seconds</small></label>
         </fieldset>
         <fieldset>
@@ -93,12 +101,17 @@
           <label>Hold before switching <input name="scene.holdSec" type="number" min="1" max="30" inputmode="numeric"><small>seconds</small></label>
           <datalist id="obs-scenes"></datalist>
         </fieldset>
+        <fieldset class="binds">
+          <legend>Keybinds <small>keys overlay · main and alternate</small></legend>
+          <div class="bind-list" id="bind-list"></div>
+        </fieldset>
       </form>
     </section>
   </main>
 
   <p class="offline" id="offline" hidden>Hub unreachable. Reconnecting…</p>
 
+  <script src="/overlay/keymap.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

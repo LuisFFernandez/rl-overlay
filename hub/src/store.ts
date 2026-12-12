@@ -24,12 +24,17 @@ export interface Settings {
   };
   /** team average MMR difference that still counts as PAREJO */
   evenWithin: number;
-  goal: { metric: Metric; target: number; start: string; due: string; label: string };
+  /** playlist: "all", or a ranked playlist id (10, 11, 13); casual matches of that size count too */
+  goal: { metric: Metric; target: number; start: string; due: string; label: string; playlist: "all" | number };
   session: { startedAt: string; startMmr: Record<string, number> };
   /** seconds after a match ends to re-ask the ranks API, until matchesPlayed moves */
   ranksDelaysSec: number[];
   /** the intro stays up at least this long before the cards collect */
   lobbyMinShowSec: number;
+  /** whose statfeed stickers show beside the edge stacks */
+  statfeed: "all" | "team" | "me";
+  /** keys overlay: on stream, the big view with what each key does, and action -> inputs (agent codes) */
+  keys: { show: boolean; expanded: boolean; binds: Record<string, string[]> };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -38,10 +43,20 @@ export const DEFAULTS: Settings = {
   scene: { auto: true, holdSec: 4, obs: { menu: "Menu", training: "Entrenamiento", match: "Partida" } },
   smurf: { enabled: true, minTier: 17, maxMatches: 60, maxTitles: 8 },
   evenWithin: 30,
-  goal: { metric: "matches", target: 100, start: today(), due: "", label: "para el torneo" },
+  goal: { metric: "matches", target: 100, start: today(), due: "", label: "para el torneo", playlist: "all" },
   session: { startedAt: new Date().toISOString(), startMmr: {} },
   ranksDelaysSec: [20, 40, 75, 120, 240],
   lobbyMinShowSec: 7,
+  statfeed: "all",
+  keys: {
+    show: true,
+    expanded: false,
+    binds: {
+      throttle: ["W"], reverse: ["S"], steerLeft: ["A"], steerRight: ["D"],
+      jump: ["Space", "WheelDown"], boost: ["MouseLeft"], powerslide: ["LShift"], airRoll: ["LShift"],
+      airRollLeft: ["Q"], airRollRight: ["E"], ballCam: ["F"], rearView: [], useItem: ["R"], scoreboard: ["Tab"], resetShot: [],
+    },
+  },
 };
 
 export interface MatchRow {

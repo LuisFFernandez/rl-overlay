@@ -4,8 +4,9 @@ import { Bus } from "./bus.ts";
 import { Chat } from "./chat.ts";
 import { Commands } from "./commands.ts";
 import { config } from "./config.ts";
-import { Game, type Scene } from "./game.ts";
+import { Game, type Scene, type StatfeedItem } from "./game.ts";
 import { HttpError, Router } from "./http.ts";
+import { Keys } from "./keys.ts";
 import { Lobby } from "./lobby.ts";
 import { log, warn } from "./log.ts";
 import { NowPlaying } from "./nowplaying.ts";
@@ -32,6 +33,7 @@ const status = (): Record<string, unknown> => ({
   obs: obs.enabled ? obs.connected : null,
   steam: Boolean(config.steamKey),
   nowPlaying: now.agentOnline,
+  keys: keys.online,
   chat: chat.enabled ? chat.connected : null,
   me: Boolean(config.meId || config.meName),
   clients: bus.clients,
@@ -48,6 +50,7 @@ const snapshot = (): Record<string, unknown> => ({
   session: session.summary(),
   goal: session.goal(),
   rankchange: session.lastRankChange,
+  keys: keys.state(),
   settings: getSettings(),
 });
 
@@ -57,6 +60,7 @@ const lobby = new Lobby({ bus, api, steamKey: config.steamKey, settings: getSett
 const session = new Session({ bus, api, meId: config.meId });
 const chat = new Chat({ bus, channel: config.twitchChannel, bots: config.twitchBots, onStatus: () => bus.send("status", status()) });
 const commands = new Commands({ lobby, session, api, now });
+const keys = new Keys({ bus, settings: getSettings, onStatus: () => bus.send("status", status()) });
 
 /* ------------------------------------------------------------------ game -> everything */
 stats.on("message", (m) => game.handle(m));
@@ -73,7 +77,10 @@ game.on("lobby", (match) => void lobby.open(match).catch((e) => warn("lobby", e)
 game.on("join", (_match, player) => void lobby.join(player).catch((e) => warn("lobby", e)));
 game.on("kickoff", () => lobby.kickoff());
 game.on("goal", (g) => bus.send("goalscored", g));
-game.on("statfeed", (f) => bus.send("statfeed", f));
+game.on("statfeed", (f: StatfeedItem) => {
+  const who = getSettings().statfeed;
+  if (who === "all" || f.mine || (who === "team" && f.ally)) bus.send("statfeed", f);
+});
 const finish = (finished: boolean) => (match: any) => {
   const baseline = lobby.myEntry;
   const ranked = lobby.rankedPlaylist(match);

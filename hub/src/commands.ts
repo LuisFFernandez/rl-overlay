@@ -58,7 +58,8 @@ export class Commands {
       if (d.mmr == null) return `${p.name}: sin rango en ${PLAYLIST_NAME[this.current!.playlistId]?.toLowerCase() ?? "esta lista"}.`;
       const others = [["Duelo", d.ranks?.duel], ["Dobles", d.ranks?.doubles], ["Estándar", d.ranks?.standard]]
         .filter(([, v]) => v != null).map(([k, v]) => `${k} ${v}`).join(" · ");
-      return `${p.name}: ${d.rank} ${d.division ?? ""} (${d.mmr}) · ${others}${d.smurf ? " · ¿smurf?" : ""}`.replace(/\s{2,}/g, " ");
+      const best = d.rankPlaylist ? `mejor rango ${d.rank} ${d.division ?? ""} en ${d.rankPlaylist}` : `${d.rank} ${d.division ?? ""}`;
+      return `${p.name}: ${best} · ${others}${d.smurf ? " · ¿smurf?" : ""}`.replace(/\s{2,}/g, " ");
     }
     // not in the lobby: try it as an Epic name
     try {
@@ -91,7 +92,7 @@ export class Commands {
     const p = this.findInLobby(q);
     if (p) {
       if (p.data.title === undefined && !p.bot) {
-        try { p.data.title = bestTitle((await this.api.titles(p.id)).titles); } catch (e) { logRanksFailure("cmd", e); }
+        try { p.data.title = bestTitle((await this.api.titles(p.id)).titles)?.text ?? null; } catch (e) { logRanksFailure("cmd", e); }
       }
       return p.data.title ? `${p.name}: «${p.data.title}»` : `${p.name} no tiene títulos que mostrar.`;
     }

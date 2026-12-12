@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teclado · pardo0101</title>
+  <link rel="preload" href="fonts/alfa-slab-one-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="keys.css">
+</head>
+<body>
+  <div class="viewport">
+    <main class="stage" id="stage">
+      <section class="board" id="board" aria-label="Teclado y ratón" hidden>
+        <header class="board-head"><b>MIS CONTROLES</b><span>TECLADO Y RATÓN</span></header>
+        <div class="board-body">
+          <div class="kb" id="kb"></div>
+          <div class="mouse-col">
+            <div class="mouse" id="mouse">
+              <span class="mb left" data-code="MouseLeft"></span>
+              <span class="mb right" data-code="MouseRight"></span>
+              <span class="wheel" data-code="MouseMiddle">
+                <i class="tick t-up" data-code="WheelUp"></i>
+                <i class="tick t-dn" data-code="WheelDown"></i>
+              </span>
+              <span class="side s4" data-code="Mouse4"></span>
+              <span class="side s5" data-code="Mouse5"></span>
+            </div>
+            <ul class="mouse-legend" id="mouse-legend"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="keymap.js"></script>
+  <script src="keys.js"></script>
+</body>
+</html>

@@ -9,11 +9,19 @@ export type Snapshot = () => Record<string, unknown>;
 export class Bus {
   private wss: WebSocketServer;
   private snapshot: Snapshot;
+  /** other websocket paths on the same server (the PC keys agent) */
+  private routes = new Map<string, WebSocketServer>();
   onClientMessage: (msg: { t: string; d?: any }) => void = () => {};
 
   constructor(server: http.Server, snapshot: Snapshot) {
     this.snapshot = snapshot;
-    this.wss = new WebSocketServer({ server, path: "/ws" });
+    this.wss = new WebSocketServer({ noServer: true });
+    server.on("upgrade", (req, socket, head) => {
+      const path = new URL(req.url ?? "/", "http://hub").pathname;
+      const target = path === "/ws" ? this.wss : this.routes.get(path);
+      if (!target) return void socket.destroy();
+      target.handleUpgrade(req, socket, head, (ws) => target.emit("connection", ws, req));
+    });
     this.wss.on("connection", (ws) => {
       ws.send(JSON.stringify({ t: "snapshot", d: this.snapshot() }));
       ws.on("message", (raw) => {
@@ -24,6 +32,13 @@ export class Bus {
   }
 
   get clients() { return this.wss.clients.size; }
+
+  /** a websocket endpoint of its own, kept off the overlay fan-out */
+  route(path: string) {
+    const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+    this.routes.set(path, wss);
+    return wss;
+  }
 
   send(t: string, d: unknown = null) {
     const payload = JSON.stringify({ t, d });

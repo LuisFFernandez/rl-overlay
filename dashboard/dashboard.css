@@ -182,6 +182,17 @@ input:invalid { border-color: var(--rule-text); }
 label.check { display: flex; align-items: center; gap: 10px; color: var(--stock); font-size: 16px; min-height: 44px; }
 label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: var(--stock); }
 
+/* ---------------------------------------------------------------- keys overlay */
+.btn.toggle[aria-pressed="true"] { background: var(--stock); color: var(--ink); }
+.btn.toggle[aria-pressed="false"] { background: var(--raised); color: var(--stock); }
+.hint.inline { display: inline; margin-left: 8px; font: 400 13px var(--ui); color: var(--stock-2); }
+.hint.inline.ok { color: var(--up); }
+.settings fieldset.binds { grid-column: 1 / -1; }
+legend small { font: 400 13px var(--ui); color: var(--stock-2); margin-left: 6px; }
+.bind-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px 16px; }
+.bind { display: grid; grid-template-columns: minmax(0, 1fr) 112px 112px; align-items: center; gap: 6px; font-size: 14px; color: var(--stock); }
+.bind select { padding: 0 6px; font-size: 14px; }
+
 /* ---------------------------------------------------------------- side cards */
 .rank-moment, .now { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px; border-radius: var(--r); background: var(--raised); }
 .rank-moment img { width: 44px; height: 44px; object-fit: contain; }

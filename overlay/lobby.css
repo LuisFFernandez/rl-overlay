@@ -100,7 +100,7 @@
 /* with a real avatar, the disc steps into the corner like a position disc */
 .portrait:has(> img) .disc { position: absolute; right: 8px; bottom: 18px; width: 82px; height: 82px; box-shadow: 0 0 0 5px var(--tier, var(--stock)), 0 0 0 8px var(--ink); }
 .portrait:has(> img) .disc .emblem { width: 66px; height: 66px; margin-top: -6px; }
-.portrait:has(> img) .disc .rk-chip .div { display: none; }
+.portrait:has(> img) .disc:not(.has-playlist) .rk-chip .div { display: none; }
 .portrait:has(> img) .disc:not(.has-emblem) .rk { font-size: 34px; }
 
 .line { display: flex; justify-content: space-between; align-items: flex-end; padding: 8px 10px 0; }
@@ -114,6 +114,13 @@
   white-space: nowrap; overflow: hidden;
 }
 .title:empty::before { content: "SIN TÍTULO"; color: rgba(23, 21, 15, .62); }
+/* a title with the game's colors is its in-game nameplate: an ink strip, the game's text color and glow.
+   The one place light is allowed, because it is the game's own data, like the rank emblem. */
+.title.styled {
+  margin-top: 6px; padding: 5px 8px 4px; border-top: 0; border-radius: 3px;
+  background: var(--ink); color: var(--title-color);
+  text-shadow: 0 0 2px var(--title-glow), 0 0 7px var(--title-glow), 0 0 12px var(--title-glow);
+}
 .foot {
   margin-top: auto; padding: 0 10px 6px; display: flex; justify-content: space-between; align-items: center;
   font: 700 14px/1 var(--type); letter-spacing: .08em; white-space: nowrap;

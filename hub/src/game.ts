@@ -28,7 +28,22 @@ export interface Match {
   winnerTeam: number | null;
   /** last scoreboard seen for the streamer (goals etc.), from UpdateState */
   myGoals: number;
+  /** every player's scoreboard counters, for statfeed events the game does not send */
+  counters: Map<string, Counters>;
 }
+
+type Counters = Record<(typeof COUNTERS)[number][0], number>;
+/* scoreboard counter -> statfeed category and the generic event shown when only the counter moved.
+   In priority order: a goal also counts as a shot, so one tick shows only the top one. */
+const COUNTERS = [["Goals", "goal", "Goal"], ["Saves", "save", "Save"], ["Assists", "assist", "Assist"], ["Demos", "demo", "Demolish"], ["Shots", "shot", "Shot"]] as const;
+const CATEGORY: Record<string, string> = {
+  Goal: "goal", AerialGoal: "goal", BicycleGoal: "goal", BackwardsGoal: "goal", LongGoal: "goal", TurtleGoal: "goal",
+  PoolShot: "goal", OvertimeGoal: "goal", Save: "save", EpicSave: "save", Assist: "assist", Shot: "shot",
+  Demolish: "demo", Demolition: "demo",
+};
+const GENERIC = new Set(["Goal", "Save", "Assist", "Shot", "Demolish", "Demolition"]);
+
+export interface StatfeedItem { name: string; type: string; id: string | null; player: string; team: number; mine: boolean; ally: boolean; secondary: string | null; source: "game" | "scoreboard" }
 
 const isBot = (id: string) => !id || /^unknown\|/i.test(id) || /^0$/.test(id) || id.split("|")[1] === "0";
 
@@ -43,6 +58,8 @@ export class Game extends EventEmitter {
   private meId: string;
   private meName: string;
   private rosterTimer: NodeJS.Timeout | null = null;
+  /** last statfeed event per player and category: "name|category" -> {at, special} */
+  private feedSeen = new Map<string, { at: number; special: boolean }>();
 
   constructor(opts: { meId: string; meName: string; holdMs: () => number }) {
     super();
@@ -99,18 +116,57 @@ export class Game extends EventEmitter {
       case "StatfeedEvent": {
         if (!this.match) return;
         const main = data.MainTarget ?? {};
-        this.emit("statfeed", {
-          name: String(data.EventName ?? data.Type ?? ""),
-          type: String(data.Type ?? ""),
-          player: String(main.Name ?? ""),
-          team: Number(main.TeamNum ?? -1),
+        const team = Number(main.TeamNum ?? -1);
+        const name = String(data.EventName ?? data.Type ?? "");
+        const player = String(main.Name ?? "");
+        const known = [...this.match.players.values()].find((p) => p.name === player);
+        this.feed({
+          name, type: String(data.Type ?? ""), id: known?.id ?? null, player,
+          team: team >= 0 ? team : known?.team ?? -1,
           mine: this.isShortcutMe(main.Shortcut, main.Name),
-          ally: Number(main.TeamNum ?? -1) === this.myTeam(),
+          ally: (team >= 0 ? team : known?.team) === this.myTeam(),
           secondary: data.SecondaryTarget?.Name ? String(data.SecondaryTarget.Name) : null,
+          source: "game",
         });
         return;
       }
     }
+  }
+
+  /* One stream of statfeed for every player. The game's StatfeedEvent names the special ones (epic save,
+     aerial goal) but may only arrive for the local player; the scoreboard counters in UpdateState move
+     for everyone. A counter that moves with no matching game event shortly after becomes a generic event. */
+  private feed(item: StatfeedItem) {
+    const cat = CATEGORY[item.name];
+    if (cat) {
+      const key = `${item.player}|${cat}`, prev = this.feedSeen.get(key), now = Date.now();
+      const special = !GENERIC.has(item.name);
+      // a generic event right after a special one of the same kind would only cover it up
+      if (!special && prev && now - prev.at < 2000) return;
+      this.feedSeen.set(key, { at: now, special });
+    }
+    this.emit("statfeed", item);
+  }
+
+  private diffCounters(m: Match, player: Player, raw: Record<string, unknown>) {
+    const next = Object.fromEntries(COUNTERS.map(([k]) => [k, Number(raw[k] ?? 0) || 0])) as Counters;
+    const prev = m.counters.get(player.id);
+    m.counters.set(player.id, next);
+    if (!prev) return; // first sight (joined, or the hub started mid-match) is the baseline
+    const moved = COUNTERS.find(([k]) => next[k] > prev[k]);
+    if (!moved) return;
+    const [, cat, name] = moved;
+    const guid = m.guid;
+    // give the game's own event a moment to arrive and claim it
+    setTimeout(() => {
+      if (this.match?.guid !== guid) return;
+      const seen = this.feedSeen.get(`${player.name}|${cat}`);
+      if (seen && Date.now() - seen.at < 2500) return;
+      this.feed({
+        name, type: name, id: player.id, player: player.name, team: player.team,
+        mine: player.id === m.myId, ally: player.team === this.myTeam(), secondary: null, source: "scoreboard",
+      });
+    }, 700);
   }
 
   private myTeam() {
@@ -142,7 +198,7 @@ export class Game extends EventEmitter {
       this.match = {
         guid, playlistId: Number.isInteger(playlist) && playlist > 0 ? playlist : null,
         players: new Map(), myId: String(me.PrimaryId), myTeam, startedAt: Date.now(),
-        ended: false, winnerTeam: null, myGoals: 0,
+        ended: false, winnerTeam: null, myGoals: 0, counters: new Map(),
       };
       // give the lobby a moment to fill before the intro deals the cards
       this.rosterTimer = setTimeout(() => { if (this.match) this.emit("lobby", this.match); }, 1500);
@@ -158,6 +214,7 @@ export class Game extends EventEmitter {
         bot: isBot(String(p.PrimaryId ?? "")), goals: Number(p.Goals ?? 0),
       };
       m.players.set(id, player);
+      this.diffCounters(m, player, p);
       if (!known && !this.rosterTimer) this.emit("join", m, player);
       if (id === m.myId) m.myGoals = player.goals;
     }

@@ -117,44 +117,104 @@ export const divisionShort = (division: string | null) => {
 export const rankFor = (entry: MmrEntry | undefined, playlistId: number) =>
   entry?.ranks.find((r) => r.playlistId === playlistId);
 
-/* titles: rank tokens become short ranks, other tokens vanish */
+/** lexicographic: the first field that differs decides */
+function beats(a: number[], b: number[]) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return false;
+}
+
+/** ranked playlists that count for a player's best rank (tournament ranks are their own ladder) */
+export const RANKED_SHORT: Record<number, string> = { 10: "1V1", 11: "2V2", 13: "3V3", 27: "HOOPS", 28: "RUMBLE", 29: "DROPSHOT", 30: "SNOWDAY" };
+const divisionNumber = (division: string | null) => ["I", "II", "III", "IV"].indexOf(division?.match(/\b(I{1,3}|IV)\b/)?.[1] ?? "") + 1;
+
+/** the highest rank across every ranked playlist; ties go to the match's own playlist, then the core three */
+export function bestRank(entry: MmrEntry | undefined, prefer?: number): Rank | undefined {
+  const weight = (r: Rank) => [r.tier, divisionNumber(r.division), r.playlistId === prefer ? 2 : [10, 11, 13].includes(r.playlistId) ? 1 : 0];
+  let best: Rank | undefined, bw: number[] = [];
+  for (const r of entry?.ranks ?? []) {
+    if (!(r.playlistId in RANKED_SHORT) || r.tier <= 0) continue;
+    const w = weight(r);
+    if (!best || beats(w, bw)) { best = r; bw = w; }
+  }
+  return best;
+}
+
+/* titles: rank tokens are spelled out ("S24 {Diamond} Tournament Winner" -> "S24 Diamond Tournament Winner"),
+   other tokens ({StatValue}, flags) vanish */
 const RANK_TOKENS: Record<string, string> = {
+  bronze: "Bronze", silver: "Silver", gold: "Gold", platinum: "Platinum", diamond: "Diamond", champion: "Champion",
+  grandchampion: "Grand Champion", legend: "Supersonic Legend", supersoniclegend: "Supersonic Legend",
+};
+/* the compact form, for a card where the spelled-out title will not fit */
+const RANK_SHORT_TOKENS: Record<string, string> = {
   bronze: "B3", silver: "S3", gold: "G3", platinum: "P3", diamond: "D3", champion: "C3",
   grandchampion: "GC3", legend: "SSL", supersoniclegend: "SSL",
 };
-export function titleText(text: string) {
+const tokenKey = (token: string) => token.replace(/^\{|\}$/g, "").replace(/^rank\s*:\s*/i, "").toLowerCase().replace(/[^a-z]/g, "");
+export function titleText(text: string, short = false) {
+  const tokens = short ? RANK_SHORT_TOKENS : RANK_TOKENS;
   return text
-    .replace(/\{[^}]*\}/g, (token) => RANK_TOKENS[token.replace(/^\{|\}$/g, "").replace(/^rank\s*:\s*/i, "").toLowerCase().replace(/[^a-z]/g, "")] ?? "")
+    .replace(/\{[^}]*\}/g, (token) => tokens[tokenKey(token)] ?? "")
     .replace(/\s{2,}/g, " ")
     .replace(/[\s:–-]+$/, "")
     .trim();
 }
 
-/** Higher is more prestigious: RLCS/world titles, then SSL and GC season titles (newest first), tournaments, the rest. */
-function titleScore(t: Title): number {
-  const id = t.id, cat = t.category ?? "", text = t.text;
-  const season = Number(/^S(\d+)\b/i.exec(text)?.[1] ?? /^Season\s*(\d+)/i.exec(text)?.[1] ?? /Season(\d+)/i.exec(id)?.[1] ?? 0);
-  if (/RLCS|World_?Cup|Worlds|Major/i.test(id) || /^RLCS/i.test(cat)) return /Champion|Winner/i.test(text + id) ? 1000 : 950;
-  if (/Supersonic|Legend/i.test(text + id) && season) return 900 + season;
-  if (/Grand ?Champion/i.test(text + id) && season) return 800 + season;
-  if (/^AutoTour_/i.test(id) || /Tournament/i.test(text)) {
-    const tok = /\{([^}]*)\}/.exec(text)?.[1]?.toLowerCase().replace(/[^a-z]/g, "") ?? "";
-    const order = ["bronze", "silver", "gold", "platinum", "diamond", "champion", "grandchampion", "supersoniclegend"];
-    return 500 + Math.max(0, order.indexOf(tok)) * 20 + season;
-  }
-  if (/Champion/i.test(text) && season) return 400 + season;
-  if (season) return 300 + season;
-  if (t.statName) return 100;
-  return 200;
+/* rank words in a title, worst to best: matched on letters only, so "Grand_Champion", "GrandChampion",
+   "{grand_champion}" and "Grand Champion" are all the same rank */
+const RANK_ORDER = ["bronze", "silver", "gold", "platinum", "diamond", "champion", "grandchampion", "supersoniclegend"];
+function titleRank(t: Title): number {
+  const letters = `${t.text} ${t.id}`.toLowerCase().replace(/[^a-z]/g, "");
+  if (/supersonic|legend/.test(letters)) return 7;
+  for (let i = RANK_ORDER.length - 2; i >= 0; i--) if (letters.includes(RANK_ORDER[i])) return i;
+  return -1;
 }
 
-export function bestTitle(titles: Title[]): string | null {
-  let best: Title | null = null, score = -1;
+/** free-to-play seasons ("S23 ...") come after the legacy ones ("Season 14 ..."): S-numbers rank above them */
+function titleSeason(t: Title): number {
+  const text = titleText(t.text);
+  const fresh = /^S(\d+)\b/i.exec(text) ?? /\bS(\d+)\b/i.exec(text);
+  if (fresh) return 1000 + Number(fresh[1]);
+  const legacy = /\bSeason\s*(\d+)\b/i.exec(text) ?? /^Season(\d+)/i.exec(t.id);
+  return legacy ? Number(legacy[1]) : 0;
+}
+
+const isSeasonTitle = (t: Title) =>
+  /^SZN_/i.test(t.category ?? "") || t.category === "Champion" || /^Season\d+/i.test(t.id)
+  || /^S\d+_(Grand_?Champion|Super_?Sonic_?Legend|Champion)/i.test(t.id)
+  // "S23 Grand Champion", "S23 {GrandChampion} Season", "Season 14 Champion": a season and a rank, no tournament
+  || (titleSeason(t) > 0 && titleRank(t) >= 0 && !/tournament|AutoTour/i.test(t.text + t.id));
+
+/**
+ * Most prestigious first, compared field by field: RLCS / world titles, then season rank rewards
+ * (SSL above GC above Champion, then the newest season), then tournament wins (by rank, then season),
+ * then anything else with a season, plain titles, and stat trackers last.
+ */
+function titleScore(t: Title): number[] {
+  const id = t.id, text = t.text, season = titleSeason(t), rank = titleRank(t);
+  if (/RLCS|World_?Cup|Worlds|Major/i.test(id) || /^RLCS/i.test(t.category ?? "")) return [6, /Champion|Winner/i.test(text + id) ? 1 : 0, season];
+  if (isSeasonTitle(t)) return [5, rank, season];
+  if (/^AutoTour_/i.test(id) || /Tournament/i.test(text)) return [4, rank, season];
+  if (t.statName || /^StatTitle/i.test(t.category ?? "")) return [0, 0, season];
+  if (season) return [2, rank, season];
+  return [1, 0, 0];
+}
+
+/** the game's own nameplate colors, "#rrggbb"; a black or missing glow is dropped */
+const hex = (v: string | null) => (v && /^#?[0-9a-f]{6}$/i.test(v) ? `#${v.replace("#", "").toUpperCase()}` : null);
+
+export interface ShownTitle { text: string; short: string; color: string | null; glow: string | null }
+
+export function bestTitle(titles: Title[]): ShownTitle | null {
+  let best: Title | null = null, score: number[] = [];
   for (const t of titles) {
+    if (!titleText(t.text)) continue;
     const s = titleScore(t);
-    if (s > score) { best = t; score = s; }
+    if (!best || beats(s, score)) { best = t; score = s; }
   }
-  return best ? titleText(best.text) || null : null;
+  if (!best) return null;
+  const glow = hex(best.glow);
+  return { text: titleText(best.text), short: titleText(best.text, true), color: hex(best.color), glow: glow === "#000000" ? null : glow };
 }
 
 export function logRanksFailure(scope: string, e: unknown) {
