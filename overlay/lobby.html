@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lobby · pardo0101</title>
+  <link rel="preload" href="fonts/alfa-slab-one-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="lobby.css">
+</head>
+<body>
+  <div class="viewport">
+    <main class="stage" id="stage">
+      <p class="wrapper" id="wrapper" hidden>
+        <b>SOBRE ABIERTO</b><span id="wrapper-mode"></span>
+      </p>
+
+      <section class="deal" id="deal" aria-label="Jugadores del lobby"></section>
+
+      <p class="sticker" id="sticker" hidden></p>
+
+      <aside class="stack stack-b" id="stack-b" aria-label="Equipo azul"></aside>
+      <aside class="stack stack-o" id="stack-o" aria-label="Equipo naranja"></aside>
+    </main>
+  </div>
+
+  <template id="tpl-card">
+    <article class="card">
+      <div class="flipper">
+        <div class="face back">
+          <header class="back-head"><span class="no"></span><h3 class="back-name"></h3></header>
+          <table class="rows">
+            <thead><tr><th>MODO</th><th>MMR</th></tr></thead>
+            <tbody>
+              <tr><th>DUELO</th><td>—</td></tr>
+              <tr><th>DOBLES</th><td>—</td></tr>
+              <tr><th>ESTÁNDAR</th><td>—</td></tr>
+              <tr><th>PARTIDAS</th><td>—</td></tr>
+            </tbody>
+          </table>
+          <p class="back-wait">CONSULTANDO<span class="dots"><i>.</i><i>.</i><i>.</i></span></p>
+        </div>
+        <div class="face front">
+          <header class="band"><h2 class="name"></h2></header>
+          <div class="portrait">
+            <span class="platform"></span>
+            <div class="disc"><b class="rk"></b><small class="div"></small></div>
+            <p class="ribbon" hidden><span>¿SMURF?</span></p>
+          </div>
+          <dl class="line">
+            <div class="mmr"><dt>MMR</dt><dd></dd></div>
+            <div class="gp"><dt>PARTIDAS</dt><dd></dd></div>
+          </dl>
+          <p class="title"></p>
+          <footer class="foot"></footer>
+        </div>
+      </div>
+      <p class="you" hidden>TÚ</p>
+      <p class="crown" hidden>
+        <svg viewBox="0 0 40 30" aria-hidden="true"><path d="M3 26h34M5 22 3 7l9.5 7L20 3l7.5 11L37 7l-2 15Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+        <span>MMR MÁS ALTO</span>
+      </p>
+    </article>
+  </template>
+
+  <template id="tpl-mini">
+    <div class="mini">
+      <div class="mini-band"><div class="mini-disc"><b class="rk"></b></div></div>
+      <p class="mini-name"></p>
+      <p class="mini-mmr"></p>
+      <span class="mini-flag" hidden>¿SMURF?</span>
+      <span class="mini-crown" hidden><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M3 26h34M5 22 3 7l9.5 7L20 3l7.5 11L37 7l-2 15Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></span>
+    </div>
+  </template>
+
+  <script src="lobby.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>

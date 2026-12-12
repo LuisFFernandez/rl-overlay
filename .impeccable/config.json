@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "overlay/lobby.html"
+        ],
+        "createdAt": "2026-12-12T13:02:03.742Z",
+        "reason": "agent: .mini-band is a deliberate full-bleed team-color rank strip inside the mini-card border, same card language as the full card's name band; text itself has 12-14px inset"
+      }
+    ]
+  }
+}
