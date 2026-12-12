@@ -1,0 +1,80 @@
+/* Always-on strips above the edge stacks (goal left, music right) and the rank-change insert card.
+   Same print stock as the lobby: cream cardstock with grain, ink keylines, soft cast shadows. */
+
+.goal, .np {
+  position: absolute; top: 12px; width: 316px; height: 70px; display: flex; align-items: center;
+  background: var(--grain), var(--stock); border-radius: 4px;
+  box-shadow: 0 0 0 3px var(--ink), 0 10px 22px rgba(0, 0, 0, .4);
+}
+
+/* ---------------------------------------------------------------- tournament goal */
+.goal { left: 24px; gap: 12px; padding: 0 14px 0 12px; }
+.goal-count { display: flex; flex-direction: column; align-items: flex-end; flex: none; min-width: 64px; }
+.goal-value { font: 400 36px/1 var(--display); font-variant-numeric: tabular-nums; }
+.goal-target { font: 700 16px/1 var(--type); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.goal-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.goal-label, .goal-days {
+  font: 700 var(--label-size, 14px)/1 var(--type); letter-spacing: .02em; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; padding-block: .2em; margin-block: -.2em;
+}
+.goal-days { --label-size: 14px; color: var(--rule); }
+.meter {
+  position: relative; height: 14px; background: var(--stock-shade);
+  box-shadow: inset 0 0 0 2px var(--ink); overflow: hidden;
+}
+.meter i {
+  position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); background: var(--rule);
+  border-right: 2px solid var(--ink); transition: width 900ms cubic-bezier(.65, 0, .35, 1);
+}
+/* printed tick every tenth, over the fill */
+.meter .ticks { position: absolute; inset: 2px; display: flex; justify-content: space-evenly; }
+.meter .ticks b { width: 1px; background: rgba(23, 21, 15, .55); }
+.goal.done .goal-days { color: var(--ink); }
+
+/* ---------------------------------------------------------------- now playing */
+.np { right: 24px; gap: 12px; padding: 0 14px 0 9px; }
+.np-art {
+  position: relative; width: 54px; height: 54px; flex: none; display: grid; place-items: center;
+  background: var(--ink); color: var(--stock); box-shadow: 0 0 0 3px var(--ink);
+}
+.np-art img { width: 100%; height: 100%; object-fit: cover; }
+.np-disc { width: 42px; height: 42px; }
+.np-art img + .np-disc { display: none; }
+.np-note {
+  position: absolute; right: -9px; bottom: -9px; width: 26px; height: 26px; padding: 4px;
+  background: var(--rule); color: var(--stock); border-radius: 50%; box-shadow: 0 0 0 2px var(--ink);
+}
+.np-text { flex: 1; min-width: 0; }
+.np-title { font: 400 var(--title-size, 22px)/1.05 var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; padding-block: .2em; margin-block: -.2em; }
+.np-artist { margin-top: calc(6px - .2em); margin-bottom: -.2em; padding-block: .2em; font: 700 var(--artist-size, 18px)/1.1 var(--slab); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.np.paused .np-art { filter: grayscale(1); }
+.np.paused .np-artist { font-family: var(--type); color: var(--rule); }
+
+/* ---------------------------------------------------------------- rank-change insert card */
+.rank {
+  position: absolute; left: 24px; top: 468px; width: 316px; border: 10px solid var(--rule); border-radius: 10px;
+  background: var(--grain), var(--stock); rotate: -1.5deg; overflow: hidden;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, .35), 0 22px 44px rgba(0, 0, 0, .45);
+}
+.rank.down { border-color: var(--ink); }
+.rank-head {
+  background: var(--rule); color: var(--stock); padding: 10px 12px 8px; text-align: center;
+  font: 400 26px/1 var(--display); letter-spacing: .02em;
+}
+.rank.down .rank-head { background: var(--ink); }
+.rank-body { display: flex; align-items: center; gap: 18px; padding: 20px 14px 18px 18px; }
+.rank-disc { width: 112px; height: 112px; flex: none; perspective: 1800px; }
+.rank-turn { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.rank-face {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; backface-visibility: hidden;
+  background: var(--ink); box-shadow: 0 0 0 6px var(--tier, var(--stock)), 0 0 0 9px var(--ink), 0 10px 22px rgba(0, 0, 0, .4);
+}
+.rank-face img { width: 96px; height: 96px; object-fit: contain; }
+.rank-to { transform: rotateY(180deg); }
+.rank-text { min-width: 0; }
+.rank-name { display: flex; align-items: baseline; gap: 8px; }
+.rank-name b { font: 400 48px/1 var(--display); }
+.rank-name small { font: 700 18px/1 var(--type); white-space: nowrap; }
+.rank-mode { margin-top: 10px; font: 700 18px/1.1 var(--slab); letter-spacing: .03em; text-transform: uppercase; }
+.rank-mmr { margin-top: 6px; font: 700 18px/1 var(--type); font-variant-numeric: tabular-nums; color: var(--rule); }
+.rank.down .rank-mmr { color: var(--ink); }

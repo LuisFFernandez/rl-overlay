@@ -1,2 +1,5 @@
-.claude
-.impeccable
+node_modules/
+hub/data/
+.env
+*.db
+*.db-*

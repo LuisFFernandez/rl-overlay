@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>dev: hud over match</title>
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#17150f}
+iframe{position:absolute;inset:0;width:1920px;height:1080px;border:0;background:transparent}</style></head>
+<body>
+<!-- dev only (removed from the Docker image): the in-match lobby stacks with the hud strips on top -->
+<iframe src="../lobby.html?demo&preview&hold=match"></iframe>
+<iframe src="../hud.html?demo&hold=rank" allowtransparency="true"></iframe>
+</body></html>

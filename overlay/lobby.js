@@ -40,9 +40,12 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   /* reduced motion: every animation still reaches its end state, it just gets there at once */
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
-  const motion = (ms) => (REDUCED.matches ? 1 : ms);
+  /* instant: rebuild a state without playing it (an OBS source reloading mid-match) */
+  let instant = false;
+  const still = () => REDUCED.matches || instant;
+  const motion = (ms) => (still() ? 1 : ms);
   const animate = (el, keyframes, opts) =>
-    el.animate(keyframes, REDUCED.matches ? { ...opts, duration: 1, delay: 0 } : opts);
+    el.animate(keyframes, still() ? { ...opts, duration: 1, delay: 0 } : opts);
   const fitText = (el, max, min, prop) => {
     el.style.setProperty(prop, `${max}px`);
     let size = max;
@@ -50,6 +53,26 @@
       size -= 1;
       el.style.setProperty(prop, `${size}px`);
     }
+  };
+  /* ranks API tier 0-22 -> family (ring color) and emblem file */
+  const FAMILIES = ["bronze", "silver", "gold", "platinum", "diamond", "champion", "gc"];
+  const familyOf = (tier) => (tier == null ? "" : tier <= 0 ? "unranked" : tier >= 22 ? "ssl" : FAMILIES[Math.floor((tier - 1) / 3)]);
+  const setEmblem = (root, data) => {
+    const tier = Number.isInteger(data?.tier) ? Math.max(0, Math.min(22, data.tier)) : null;
+    let img = $(".emblem", root);
+    if (tier == null) img?.remove();
+    else {
+      if (!img) {
+        img = new Image();
+        img.className = "emblem";
+        img.alt = "";
+        img.decoding = "async";
+        root.prepend(img);
+      }
+      img.src = `ranks/${tier}.webp`;
+    }
+    root.dataset.tier = data?.tierFamily ?? familyOf(tier);
+    root.classList.toggle("has-emblem", tier != null);
   };
   const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
   const diffText = (diff) => (diff ? `${signed(diff)} MMR` : "");
@@ -76,7 +99,8 @@
     const { card, data } = entry;
     $(".rk", card).textContent = data.rank ?? "—";
     $(".div", card).textContent = data.division ?? "";
-    $(".disc", card).dataset.tier = data.tierFamily ?? "";
+    setEmblem($(".disc", card), data);
+    $(".disc", card).setAttribute("aria-label", [data.rank, data.division].filter(Boolean).join(" "));
     $(".mmr dd", card).textContent = data.mmr ?? "—";
     $(".gp dd", card).textContent = data.matches ?? "—";
     $(".title", card).textContent = data.title ?? "";
@@ -84,7 +108,7 @@
     $(".back-wait", card).hidden = true;
     if (data.avatarUrl) {
       const portrait = $(".portrait", card);
-      if (!$("img", portrait)) {
+      if (!$(":scope > img", portrait)) {
         const img = new Image();
         img.alt = "";
         img.decoding = "async";
@@ -123,7 +147,7 @@
   function fillMini(entry) {
     const { mini, data } = entry;
     $(".rk", mini).textContent = data?.rank ?? "—";
-    $(".mini-disc", mini).dataset.tier = data?.tierFamily ?? "";
+    setEmblem($(".mini-disc", mini), data);
     $(".mini-mmr", mini).textContent = data?.mmr ?? "";
     $(".mini-flag", mini).hidden = !data?.smurf;
     $(".mini-crown", mini).hidden = !entry.best;
@@ -279,11 +303,65 @@
     collected = false;
     deal.replaceChildren();
     stacks.forEach((s) => s.replaceChildren());
+    stage.querySelectorAll(".feed").forEach((el) => el.remove());
     for (const el of [wrapper, sticker]) {
       el.getAnimations().forEach((a) => a.cancel());
       el.hidden = true;
     }
   }
 
-  window.Lobby = { start, update, strength, collect, reset, wait };
+  /* Rebuild from the hub's lobby state: {me, mode, playlist, phase, players:[{id,name,team,data}], strength}.
+     A collected lobby comes back already in the edge stacks; an intro (or a replay from the tablet) plays. */
+  async function restore(state) {
+    if (!state || state.phase === "hidden" || !state.players?.length) return reset();
+    instant = state.phase === "collected";
+    if (instant) stage.style.setProperty("--flip-ms", "1ms");
+    start(state);
+    for (const p of state.players) if (p.data && Object.keys(p.data).length) update(p.id, p.data);
+    if (state.strength) strength(state.strength);
+    if (instant) await collect();
+    instant = false;
+    stage.style.removeProperty("--flip-ms");
+  }
+
+  /* Statfeed: a sticker slapped beside the player's mini-card for the streamer and his teammates.
+     Only events with a Spanish name show; anything unmapped stays off screen rather than in English. */
+  const FEED = {
+    Goal: "¡GOL!", AerialGoal: "GOL AÉREO", BicycleGoal: "¡CHILENA!", BackwardsGoal: "GOL DE ESPALDAS",
+    LongGoal: "GOL LEJANO", TurtleGoal: "GOL TORTUGA", PoolShot: "CARAMBOLA", OvertimeGoal: "GOL DE ORO",
+    HatTrick: "¡TRIPLETE!", Assist: "ASISTENCIA", Save: "PARADA", EpicSave: "¡PARADÓN!",
+    Savior: "SALVADOR", Shot: "TIRO", Demolish: "DEMOLICIÓN", Demolition: "DEMOLICIÓN", Extermination: "EXTERMINIO",
+    MVP: "MVP",
+  };
+  const feedTimers = new WeakMap();
+  function statfeed(f, keep = false) {
+    if (!collected || !lobby || !(f.ally || f.mine)) return;
+    const label = FEED[f.name];
+    if (!label) return;
+    const entry = [...lobby.players.values()].find((e) => e.p.name === f.player);
+    if (!entry?.mini?.isConnected) return;
+    const mini = entry.mini, stack = stacks[entry.p.team], left = entry.p.team === 0;
+    let tag = feedTimers.get(mini)?.tag;
+    if (tag) { clearTimeout(feedTimers.get(mini).timer); tag.getAnimations().forEach((a) => a.cancel()); }
+    else {
+      tag = document.createElement("p");
+      tag.className = `feed ${TEAM[entry.p.team]}`;
+      stage.append(tag);
+    }
+    tag.textContent = label;
+    tag.classList.toggle("big", label.startsWith("¡"));
+    const y = stack.offsetTop + mini.offsetTop + mini.offsetHeight / 2;
+    tag.style.top = `${y}px`;
+    tag.style.left = left ? `${stack.offsetLeft + stack.offsetWidth + 14}px` : "";
+    tag.style.right = left ? "" : `${STAGE_W - stack.offsetLeft + 14}px`;
+    tag.style.setProperty("--tilt", left ? "-4deg" : "4deg");
+    animate(tag, [{ scale: 1.7, opacity: 0 }, { scale: 0.94, opacity: 1, offset: 0.65 }, { scale: 1, opacity: 1 }], { duration: 420, easing: EASE_OUT });
+    const timer = keep ? 0 : setTimeout(() => {
+      animate(tag, [{ opacity: 1 }, { opacity: 0, translate: `0 -12px` }], { duration: 300, easing: EASE_OUT, fill: "forwards" })
+        .finished.then(() => { tag.remove(); feedTimers.delete(mini); }, () => {});
+    }, 3200);
+    feedTimers.set(mini, { tag, timer });
+  }
+
+  window.Lobby = { start, update, strength, collect, reset, restore, wait, statfeed };
 })();

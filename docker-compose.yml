@@ -1,0 +1,15 @@
+services:
+  hub:
+    build:
+      context: .
+      dockerfile: hub/Dockerfile
+    container_name: streams-hub
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8787:8787"
+    volumes:
+      - hub-data:/data
+
+volumes:
+  hub-data:

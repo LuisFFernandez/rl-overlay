@@ -20,6 +20,15 @@ colors:
   tier-champion: "#9a5ad8"
   tier-grand-champion: "#d8414a"
   tier-supersonic-legend: "#f4f4f4"
+  deck-panel: "#1f1c15"
+  deck-raised: "#2a261d"
+  deck-line: "#3a3528"
+  stock-soft: "#bdb5a3"
+  blue-on-ink: "#7da6f0"
+  orange-on-ink: "#f39a63"
+  red-on-ink: "#ec7b72"
+  state-up: "#8fcf8a"
+  focus-gold: "#f3dc85"
 typography:
   display-rank:
     fontFamily: "Alfa Slab One, Rockwell Extra Bold, serif"
@@ -73,6 +82,28 @@ typography:
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "0.12em"
+  deck-body:
+    fontFamily: "system-ui, Segoe UI, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.4
+  deck-meta:
+    fontFamily: "system-ui, Segoe UI, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.4
+  deck-caption:
+    fontFamily: "system-ui, Segoe UI, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "0.06em"
+  deck-figure:
+    fontFamily: "Courier Prime, Courier New, monospace"
+    fontSize: "26px"
+    fontWeight: 700
+    lineHeight: 1.1
+    fontFeature: "tnum"
 rounded:
   print: "3px"
   sticker: "4px"
@@ -214,7 +245,7 @@ A cardstock-and-ink palette with two team inks, one red rule, one flat spot gold
 - **Safety Team Orange** (team-orange): the orange team's border, band and keyline. Paired with **Burnt Press Orange** (team-orange-deep) for the same deep roles; it is the only orange that may carry text on cream.
 
 ### Secondary
-- **Printer's Rule Red** (rule-red): the wax wrapper band, the hairline that separates a card's numbers from its title, and the crown tab's text. It is the only red, and it means "the printer," never "error" or "loss."
+- **Printer's Rule Red** (rule-red): the wax wrapper band, the hairline that separates a card's numbers from its title, the crown tab's text, and the printer's own inserts: the goal insert's border and meter fill, the rank-up insert, and the note badge on album art. It is the only red, and it means "the printer," never "error" or "loss."
 
 ### Tertiary
 - **Flat Spot Gold** (spot-gold): the ¿SMURF? ribbon and mini flag, and text selection. Always edged in ink, never shaded.
@@ -233,6 +264,8 @@ A cardstock-and-ink palette with two team inks, one red rule, one flat spot gold
 **The Flat Spot Rule.** Gold is one flat ink with an ink edge. No metallic gradient, shimmer or foil sweep.
 
 **The Ring Is the Rank Rule.** Rank-family colors appear only as the ring around a rank disc. A tier is never shown as a background, a border, or a text color.
+
+**The Emblem Rule.** Inside the disc sits the game's own rank emblem (`overlay/ranks/<tier>.webp`, tier 0-22 as the ranks API numbers it, served locally, never hotlinked), on the ink field. On a full card a cream chip, ringed in 2px ink, straddles the disc's bottom edge and names the rank in print (C2 · DIV III): the emblem is recognised, the chip is read. Minis show the emblem alone. With no tier, the disc falls back to the printed rank in display type.
 
 ## Typography
 
@@ -270,7 +303,9 @@ The stage is a fixed 1920x1080 box, centered in the viewport and scaled by `min(
 
 **Spacing rhythm:** 4px hairline inset (card front padding), 8px tight (portrait chip insets, line padding), 10px inset (all text inside a card front), 12px gutter (back padding, mini column gap, tag padding), 18px between dealt cards, 22px between stacked mini-cards, 24px from the stage edge.
 
-Long-lived in-match elements sit in the top-left and top-right corners at the 24px edge, under the scoreboard's height. Intro-only elements may take the center row.
+Long-lived in-match elements sit in the top-left and top-right corners at the 24px edge, under the scoreboard's height: the goal and now-playing strips in the band from y 12 to 82, the mini-card stacks from y 106. Intro-only elements may take the center row.
+
+**Training stage:** the game capture, scaled to about 1400x790 and skewed by the streamer in OBS, sits in a transparent hole at x 40-1440, y 236-1026. The song card and the goal insert hold the band above it (y 20-196); the chat sheet holds the right edge (x 1472-1896).
 
 ## Elevation & Depth
 
@@ -324,6 +359,21 @@ A 316x78 mini-card: 6px team border, 8px radius, a 70px team strip holding the 5
 ### Stack Tag
 The team sticker reprinted small: a cream tag with a 3px keyline, tilted -3 degrees, overlapping the top mini by 10px. It carries the strength word and the MMR difference.
 
+### Goal Strip and Goal Insert
+The tournament goal, on screen in every scene. There is never a label above the count: the unit (PARTIDAS, VICTORIAS, GOLES, from the metric) and the purpose (the dashboard's "what it is for", default "para el torneo") ride the lines they belong to. In menu and match (`hud.html`) it is a 316x70 cream strip at the top-left edge, above the blue stack, with a 3px ink keyline: the count in display type (36px) over the target in typewriter, then the unit and purpose at 14px (the unit alone if a long purpose will not fit at 14px), a 14px meter, and the days left in rule-red typewriter. In training (`training.html`) it is a 546x176 insert card with a 10px rule-red border: `64 /100 PARTIDAS` with the count at 48px, an 18px meter, then the days left and the purpose in slab (FALTAN 9 DÍAS PARA EL TORNEO). The meter is stock-shade inside a 2px ink ring, filled flat rule-red to the value, with nine printed ticks marking tenths. A new count stamps in (the sticker's stamp); the fill travels in 900ms. Past the target it reads ¡CUMPLIDA!.
+
+### Now Playing
+The song as a trading card whose portrait window is the album art. In menu and match it is the goal strip's mirror at the top-right edge (54px art); in training, an 860x176 card in a 10px blue border with 128px art, the title at up to 48px and the artist in slab under a red hairline. A red note badge on the art's corner says "music" without an eyebrow label. With no art the window shows a drawn record in cream on ink. A new song turns the art over like a card; paused, the art goes gray and the artist line reads EN PAUSA, and after 15 seconds paused the strip slides away.
+
+### Rank Insert
+The rank-change moment as a compact insert card, never a takeover. A 10px rule-red border for a rank up, ink for a rank down, with the matching band or tab reading ¡SUBE DE RANGO! or BAJA DE RANGO. The disc shows the old emblem, then turns over (the flip) to the new one while the printed rank changes with it. It is dealt in from the edge, holds 7 seconds and leaves the way it came: at x 24, y 468 in `hud.html` (below the blue stack), and over the goal slot in `training.html`.
+
+### Statfeed Sticker
+A team sticker slapped beside a teammate's mini-card when the game's statfeed names them: cream with grain, a 4px team keyline, tilted 4 degrees toward the screen edge, in display type at 22px (26px for the exclamations ¡GOL!, ¡PARADÓN!, ¡CHILENA!, ¡TRIPLETE!). Only the streamer's team, only events with a Spanish name; it stamps in, holds 3.2 seconds, and fades up.
+
+### Chat Stat Sheet
+Training-scene chat typed onto the back of a card: a 424px gum sheet in a 10px blue border running the full height of the right edge, with the ink header bar (CHAT, PARDO0101), a 3px ink rule, then one row per message on 1px 45%-ink rules, newest at the bottom. A row is the name in typewriter caps (16px) with an ink role chip (STREAMER, MOD, VIP, SUB, BOT) and the line in Zilla Slab 22px; chat commands print in typewriter, Twitch emotes inline at 28px. The channel's own replies print on a cream slip that runs to the sheet's edges. Twitch's per-user name colors are not used. A message is typed in: the row opens, the name lands, then the line runs out in typewriter steps. A deleted message is struck through in rule-red and the row closes. The footer types the commands in one 14px line: ESCRIBE !RANK · !LOBBY · !TITLE · !SONG · !MMR.
+
 ### Motion vocabulary
 Card handling only. All easing comes from two curves: **settle** (`cubic-bezier(.16,1,.3,1)`), an exponential ease-out for anything landing, and **travel** (`cubic-bezier(.65,0,.35,1)`) for moving between two places.
 - **Deal:** each card rises 720px from below, fanned sideways and over-rotated four times its resting tilt, then settles: 560ms, 90ms stagger, 250ms start delay. The wrapper unfurls in 420ms; the VS disc pops in 360ms.
@@ -357,3 +407,8 @@ Card handling only. All easing comes from two curves: **settle** (`cubic-bezier(
 - **Don't** add a small spaced label line above a headline. Typewriter labels name a field on a stat line (MMR, PARTIDAS); they never introduce a heading.
 - **Don't** use glyphs or emoji as icons; marks are inline SVG drawn in currentColor.
 - **Don't** wrap or ellipsize a player name.
+
+## Control Deck (tablet dashboard)
+
+The dashboard (`dashboard/`, English, Operate mode) is the same pack turned over on a dark table: the tablet sits beside bright monitors in a dim room, so the surface is ink, not cardstock. Panels are **deck-panel**, controls and rows **deck-raised**, dividers **deck-line**. Primary actions are filled cardstock with ink text; secondary actions are raised ink. Team colors appear only as the ring around a player's rank emblem and in the team headings, lifted for dark ground (**blue-on-ink**, **orange-on-ink**). Positive MMR is **state-up**, negative **red-on-ink**; smurf flags keep the spot gold. The interface face is the platform sans (**deck-body**, **deck-meta**, **deck-caption**), Zilla Slab 700 for panel titles, Courier Prime for figures. Every target is at least 44px. Destructive actions (reset session, delete match) arm on the first tap and act on the second.
+

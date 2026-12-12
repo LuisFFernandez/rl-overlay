@@ -1,0 +1,22 @@
+{
+  "name": "streams-hub",
+  "private": true,
+  "type": "module",
+  "description": "pardo0101 stream hub: Rocket League Stats API + ranks API -> overlays, chat commands, tablet dashboard",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "dev": "node --watch src/main.ts",
+    "fake-rl": "node tools/fake-rl.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "obs-websocket-js": "^5.0.6",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.5.12",
+    "typescript": "^5.9.0"
+  }
+}

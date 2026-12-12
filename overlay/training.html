@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrenamiento · pardo0101</title>
+  <link rel="preload" href="fonts/alfa-slab-one-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="training.css">
+</head>
+<body>
+  <div class="viewport">
+    <main class="stage" id="stage">
+      <section class="np" id="np" aria-label="Sonando ahora" hidden>
+        <div class="np-art">
+                    <svg class="np-disc" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/><circle cx="30" cy="30" r="5" fill="currentColor"/></svg>
+          <svg class="np-note" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 15.5V4.5l9-2v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="5.5" cy="15.5" r="3" fill="currentColor"/><circle cx="14.5" cy="13.5" r="3" fill="currentColor"/></svg>
+        </div>
+        <div class="np-text">
+          <p class="np-title"></p>
+          <p class="np-artist"></p>
+        </div>
+      </section>
+
+      <div class="slot">
+        <section class="goal" id="goal" aria-label="Meta del torneo" hidden>
+          <p class="goal-count"><b class="goal-value"></b><span class="goal-target"></span><span class="goal-unit"></span></p>
+          <div class="meter" role="img"><i></i><span class="ticks" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span></div>
+          <p class="goal-days"></p>
+        </section>
+
+        <article class="rank" id="rank" aria-live="polite" hidden>
+          <div class="rank-disc">
+            <div class="rank-turn">
+              <div class="rank-face rank-from"></div>
+              <div class="rank-face rank-to"></div>
+            </div>
+          </div>
+          <div class="rank-text">
+            <p class="rank-head"></p>
+            <p class="rank-name"><b></b><small></small></p>
+            <p class="rank-mode"></p>
+          </div>
+        </article>
+      </div>
+
+      <section class="sheet" aria-label="Chat">
+        <header class="sheet-head"><b>CHAT</b><span>PARDO0101</span></header>
+        <ol class="rows" id="rows" aria-live="polite"></ol>
+        <p class="sheet-empty" id="empty">EL CHAT ESTÁ TRANQUILO</p>
+        <footer class="sheet-foot">ESCRIBE !RANK · !LOBBY · !TITLE · !SONG · !MMR</footer>
+      </section>
+    </main>
+  </div>
+  <script src="print.js"></script>
+  <script src="pieces.js"></script>
+  <script src="training.js"></script>
+</body>
+</html>
