@@ -13,6 +13,8 @@ COPY overlay overlay
 COPY dashboard dashboard
 # the dev-only preview backdrop and the demo driver are harmless but not needed on stream
 RUN rm -rf overlay/dev
+# create /data owned by node before declaring the volume, or Docker makes it root-owned and USER node can't write
+RUN mkdir -p /data && chown node:node /data
 VOLUME /data
 EXPOSE 8787
 USER node
